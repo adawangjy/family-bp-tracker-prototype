@@ -1,6 +1,3 @@
-# family-bp-tracker-prototype
-A browser-based family blood pressure tracker &amp; alert prototype built with AI-assisted rules (Chinese hypertension guidelines).
-
 # Family Blood Pressure Tracker & Smart Alert Prototype
 
 A lightweight, client-side web prototype designed to log daily blood pressure readings for multiple family members and trigger automated health alerts based on clinical guidelines.

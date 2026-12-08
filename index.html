@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#115e59">
+  <title>家庭血压日记</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='10' fill='%23115e59'/%3E%3Cpath d='M6 18h5l2.5-6 4 12 2.5-6H30' stroke='%23f3efe6' stroke-width='2.2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <a class="skip" href="#main">跳到内容</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <div class="brand">
+        <svg class="logo" width="48" height="48" viewBox="0 0 36 36" aria-hidden="true">
+          <rect width="36" height="36" rx="12" fill="#f3efe6"/>
+          <path d="M6 18h5l2.5-6 4 12 2.5-6H30" stroke="#115e59" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div>
+          <p class="eyebrow">家庭健康记录</p>
+          <h1>血压日记</h1>
+        </div>
+      </div>
+      <p class="header-note">按家人分开记录血压。分级和提醒会跟着年龄、性别变化。数据只留在这台设备的浏览器里，不会上传；清除浏览器数据后记录会消失。</p>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    <div id="banner" class="banner" role="alert" hidden></div>
+
+    <section class="card profile-card" aria-labelledby="profileTitle">
+      <div class="profile-top">
+        <div>
+          <h2 id="profileTitle">家庭成员</h2>
+          <p class="muted" id="profileHint">切换后，录入、统计、趋势和历史都会换成这个人的数据。</p>
+        </div>
+        <div class="profile-actions">
+          <button type="button" class="btn btn-primary" id="addUser">新建档案</button>
+          <button type="button" class="btn btn-ghost" id="editUser" disabled>编辑</button>
+          <button type="button" class="btn btn-danger" id="deleteUser" disabled>删除</button>
+        </div>
+      </div>
+      <div id="userList" class="user-list" role="group" aria-label="家庭成员"></div>
+    </section>
+
+    <div class="grid-2">
+      <section class="card" aria-labelledby="entryTitle">
+        <form id="entryForm" novalidate>
+          <h2 id="entryTitle">记一笔</h2>
+          <p class="assign">这次记录记在 <strong id="formUserName">（尚未选择）</strong> 名下</p>
+          <fieldset id="entryFields" disabled>
+            <legend class="sr-only">血压录入</legend>
+            <div class="form-grid">
+              <div class="split-2">
+                <label class="field">测量时间
+                  <input id="measuredAt" type="datetime-local" step="60">
+                </label>
+                <label class="field">测量时段
+                  <select id="period">
+                    <option value="morning">晨起</option>
+                    <option value="afternoon">午后</option>
+                    <option value="bedtime">睡前</option>
+                  </select>
+                </label>
+              </div>
+              <div class="bp-grid">
+                <label class="field">收缩压（高压，mmHg）
+                  <input id="systolic" inputmode="numeric" type="number" min="60" max="260" step="1">
+                </label>
+                <label class="field">舒张压（低压，mmHg）
+                  <input id="diastolic" inputmode="numeric" type="number" min="40" max="160" step="1">
+                </label>
+                <label class="field">心率（次/分）
+                  <input id="pulse" inputmode="numeric" type="number" min="30" max="220" step="1">
+                </label>
+              </div>
+              <label class="field">备注（选填）
+                <textarea id="note" maxlength="200" placeholder="例如：早饭后服药、散了步、有点紧张、轻微头晕"></textarea>
+              </label>
+              <p id="formError" class="form-error" hidden></p>
+              <button class="btn btn-primary btn-block" type="submit">保存这条记录</button>
+            </div>
+          </fieldset>
+        </form>
+      </section>
+
+      <section class="card insight" id="insight" aria-live="polite"></section>
+    </div>
+
+    <section class="stats-section" aria-labelledby="statsTitle">
+      <div class="section-head">
+        <h2 id="statsTitle">近 7 天概况</h2>
+      </div>
+      <p id="statsNote" class="muted"></p>
+      <div id="stats" class="stats"></div>
+      <p class="fine-print">异常次数按当前年龄计算：低血压，以及一级及以上高血压；18 岁以下另把正常高值算进去；80 岁及以上另把收缩压低于 110 或舒张压低于 60 算进去。</p>
+    </section>
+
+    <section class="card" aria-labelledby="chartTitle">
+      <div class="section-head">
+        <h2 id="chartTitle">血压趋势</h2>
+        <div class="segmented" id="chartRange" role="group" aria-label="趋势范围">
+          <button type="button" data-range="7d" aria-pressed="false">7 天</button>
+          <button type="button" data-range="30d" class="is-active" aria-pressed="true">30 天</button>
+          <button type="button" data-range="all" aria-pressed="false">全部</button>
+        </div>
+      </div>
+      <p id="chartCaption" class="muted"></p>
+      <div class="chart-box">
+        <canvas id="trendChart" role="img" aria-label="收缩压和舒张压趋势图" aria-describedby="chartCaption"></canvas>
+        <p id="chartEmpty" class="chart-empty">还没有可以绘制的记录。</p>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="historyTitle">
+      <div class="section-head">
+        <div>
+          <h2 id="historyTitle">历史记录</h2>
+          <p id="historyMeta" class="muted"></p>
+        </div>
+        <div class="history-tools">
+          <label class="filter-field" for="historyFilter">按状态筛选
+            <select id="historyFilter">
+              <option value="all">全部状态</option>
+              <option value="hypo">低血压</option>
+              <option value="normal">正常血压</option>
+              <option value="highnormal">正常高值</option>
+              <option value="grade1">一级高血压</option>
+              <option value="grade2">二级高血压</option>
+              <option value="grade3">三级高血压</option>
+            </select>
+          </label>
+          <button type="button" class="btn btn-ghost btn-small" id="exportUser">导出当前成员</button>
+          <button type="button" class="btn btn-ghost btn-small" id="exportAll">导出全部成员</button>
+        </div>
+      </div>
+      <div id="history" class="record-list"></div>
+    </section>
+
+    <section class="card" aria-labelledby="legendTitle">
+      <h2 id="legendTitle">成人分级对照</h2>
+      <p class="muted">18 岁及以上按下面的标准标颜色。高压和低压不在同一档时，按更需要留意的一档：先看三级、二级、一级，再看低血压，最后才是正常高值。</p>
+      <ul class="level-list">
+        <li><span class="badge badge-hypo">低血压</span><span>收缩压 &lt;90，或舒张压 &lt;60</span></li>
+        <li><span class="badge badge-normal">正常血压</span><span>收缩压 &lt;120，且舒张压 &lt;80</span></li>
+        <li><span class="badge badge-highnormal">正常高值</span><span>收缩压 120–139，或舒张压 80–89</span></li>
+        <li><span class="badge badge-grade1">一级高血压（轻度）</span><span>收缩压 140–159，或舒张压 90–99</span></li>
+        <li><span class="badge badge-grade2">二级高血压（中度）</span><span>收缩压 160–179，或舒张压 100–109</span></li>
+        <li><span class="badge badge-grade3">三级高血压（重度）</span><span>收缩压 ≥180，或舒张压 ≥110</span></li>
+      </ul>
+      <p class="disclaimer">本页依据《中国高血压防治指南》的常见成人分级整理，只供家庭记录和参考，不替代医疗诊断。儿童要对照分龄标准；孕妇、高龄和正在服药的家人，请以医生意见为准。</p>
+    </section>
+  </main>
+
+  <dialog id="userDialog" aria-labelledby="userDialogTitle">
+    <form id="userForm" novalidate>
+      <div class="dialog-body">
+        <h3 id="userDialogTitle">新建档案</h3>
+        <label class="field">姓名或昵称
+          <input id="userName" maxlength="24" autocomplete="name" placeholder="例如：妈妈、李爷爷">
+        </label>
+        <fieldset class="choice-set">
+          <legend>性别</legend>
+          <div class="choice-grid">
+            <label class="choice"><input type="radio" name="gender" value="male"><span>男</span></label>
+            <label class="choice"><input type="radio" name="gender" value="female"><span>女</span></label>
+          </div>
+        </fieldset>
+        <fieldset class="choice-set">
+          <legend>年龄段</legend>
+          <div class="choice-grid ages">
+            <label class="choice"><input type="radio" name="ageGroup" value="under18"><span><strong>18岁以下</strong><small>儿童 / 青少年</small></span></label>
+            <label class="choice"><input type="radio" name="ageGroup" value="adult"><span><strong>18–64岁</strong><small>中青年</small></span></label>
+            <label class="choice"><input type="radio" name="ageGroup" value="senior"><span><strong>65–79岁</strong><small>一般老年人</small></span></label>
+            <label class="choice"><input type="radio" name="ageGroup" value="oldest"><span><strong>80岁及以上</strong><small>高龄老年人</small></span></label>
+          </div>
+        </fieldset>
+        <p id="userFormError" class="form-error" hidden></p>
+        <div class="dialog-actions">
+          <button type="button" class="btn btn-ghost" id="userCancel">取消</button>
+          <button type="submit" class="btn btn-primary" id="userSave">保存档案</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="confirmDialog" aria-labelledby="confirmTitle">
+    <div class="dialog-body">
+      <h3 id="confirmTitle">请确认</h3>
+      <p id="confirmMessage"></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" id="confirmCancel">取消</button>
+        <button type="button" class="btn btn-danger" id="confirmOk">删除</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <noscript>
+    <p class="noscript">请打开浏览器的 JavaScript。这是一个纯前端页面，记录需要脚本才能保存到本机。</p>
+  </noscript>
+
+  <!-- Chart.js 4.4.7 (MIT)，随页面放在本地，双击打开时不需要网络。 -->
+  <script src="vendor/chart.umd.min.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
